@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frogger Revamped</title>
+    <style>
+        @font-face {
+            font-family: 'Playgum';
+            src: url('fonts/Playgum.ttf') format('truetype'),
+                 url('fonts/Playgum.otf') format('opentype');
+            font-weight: normal;
+            font-style: normal;
+        }
+        
+        body {
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #000;
+            font-family: Arial, sans-serif;
+        }
+        canvas {
+            display: block;
+        }
+        #loading {
+            color: white;
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            z-index: 100;
+        }
+        #debug {
+            color: white;
+            font-family: monospace;
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            z-index: 100;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 5px;
+            border-radius: 3px;
+        }
+        #controls {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            color: white;
+            background-color: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 100;
+        }
+        #title {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            z-index: 100;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            font-family: 'Playgum', sans-serif;
+        }
+
+        /* Estilos para o menu */
+        #menu {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 200;
+        }
+        .menu-logo {
+            font-family: 'Playgum', sans-serif;
+            font-size: 60px;
+            color: #4CAF50;
+            margin-bottom: 40px;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.8),
+                         0 0 20px rgba(76, 175, 80, 0.6),
+                         0 0 30px rgba(76, 175, 80, 0.4),
+                         0 0 40px rgba(76, 175, 80, 0.2);
+            animation: glow 1.5s ease-in-out infinite alternate;
+        }
+        
+        #pauseMenu {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .menu-box {
+            background: rgba(30, 30, 30, 0.95);
+            padding: 2rem 3rem;
+            border-radius: 15px;
+            text-align: center;
+            border: 2px solid #4CAF50;
+            box-shadow: 0 0 20px rgba(76, 175, 80, 0.3);
+        }
+
+        .menu-box h2 {
+            color: #4CAF50;
+            font-family: 'Playgum', sans-serif;
+            font-size: 36px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+
+        .menu-box button {
+            font-family: 'Playgum', sans-serif;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            width: 200px;
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: block;
+            margin: 15px auto;
+        }
+
+        .menu-box button:hover {
+            background-color: #3e8e41;
+            transform: scale(1.05);
+            box-shadow: 0 0 12px rgba(76, 175, 80, 0.6);
+        }
+            
+        @keyframes glow {
+            from {
+                text-shadow: 0 0 10px rgba(76, 175, 80, 0.8),
+                             0 0 20px rgba(76, 175, 80, 0.6),
+                             0 0 30px rgba(76, 175, 80, 0.4),
+                             0 0 40px rgba(76, 175, 80, 0.2);
+            }
+            to {
+                text-shadow: 0 0 15px rgba(76, 175, 80, 0.9),
+                             0 0 25px rgba(76, 175, 80, 0.7),
+                             0 0 35px rgba(76, 175, 80, 0.5),
+                             0 0 45px rgba(76, 175, 80, 0.3);
+            }
+        }
+        .menu-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            gap: 30px;
+            width: 85%;
+            max-width: 1100px;
+        }
+        .menu-buttons {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0 20px;
+        }
+        .menu-image {
+            max-width: 250px;
+            border-radius: 0;
+            box-shadow: none;
+        }
+        .menu-image.flipped {
+            transform: scaleX(-1);
+        }
+        .menu-button {
+            font-family: 'Playgum', sans-serif;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            margin: 15px;
+            width: 250px;
+            font-size: 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            letter-spacing: 1px;
+        }
+        .menu-button:hover {
+            background-color: #3e8e41;
+            transform: scale(1.05);
+            box-shadow: 0 0 12px rgba(76, 175, 80, 0.6);
+        }
+        .controls-panel, .settings-panel {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.9);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 300;
+            color: white;
+        }
+        .panel-content {
+            background-color: rgba(30, 30, 30, 0.8);
+            padding: 20px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 80%;
+            font-family: 'Playgum', sans-serif;
+        }
+        .panel-content h2 {
+            font-family: 'Playgum', sans-serif;
+            font-size: 30px;
+            margin-bottom: 20px;
+            color: #4CAF50;
+        }
+        .back-button {
+            background-color: #888;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            margin-top: 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-family: 'Playgum', sans-serif;
+        }
+        .back-button:hover {
+            background-color: #666;
+        }
+        .settings-option {
+            margin: 15px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #4CAF50;
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        .volume-control {
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .volume-control input {
+            width: 70%;
+            margin-left: 10px;
+        }
+    </style>
+    <!-- Carregar Three.js diretamente -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/build/three.min.js"></script>
+    <!-- Carregar GLTFLoader para importar modelos 3D -->
+    <script src="https://cdn.jsdelivr.net/npm/three@0.132.2/examples/js/loaders/GLTFLoader.js"></script>
+    <!-- Carregar Tween.js para animações -->
+    <script src="https://cdn.jsdelivr.net/npm/@tweenjs/tween.js@18.6.4/dist/tween.umd.js"></script>
+</head>
+<body>
+    <div id="pauseMenu" style="display: none;">
+        <div class="menu-box">
+          <h2>Jogo em Pausa</h2>
+          <button onclick="resumeGame()">Continuar</button>
+          <button onclick="exitGame()">Sair</button>
+        </div>
+      </div>
+
+      
+    <div id="title">Frogger Revamped</div>
+    <div id="loading">Carregando o jogo...</div>
+    <div id="debug"></div>
+    <div id="controls">
+        Controles:<br>
+        ↑ ou W: Mover para cima<br>
+        ↓ ou S: Mover para baixo<br>
+        ← ou A: Mover para esquerda<br>
+        → ou D: Mover para direita
+    </div>
+
+    <!-- Menu principal -->
+    <div id="menu">
+        <div class="menu-logo">Frogger Revamped</div>
+        <div class="menu-content">
+            <img src="images/Dat_Boi-ezgif.com-webp-to-gif-converter.gif" class="menu-image flipped" alt="Sapo">
+            <div class="menu-buttons">
+                <button class="menu-button" id="play-button">Jogar</button>
+                <button class="menu-button" id="controls-button">Controlos</button>
+                <button class="menu-button" id="settings-button">Definições</button>
+            </div>
+            <img src="images/Dat_Boi-ezgif.com-webp-to-gif-converter.gif" class="menu-image" alt="Sapo">
+        </div>
+    </div>
+
+    <!-- Painel de Controlos -->
+    <div class="controls-panel" id="controls-panel">
+        <div class="panel-content">
+            <h2>Controlos</h2>
+            <p><strong>↑ ou W:</strong> Mover para cima</p>
+            <p><strong>↓ ou S:</strong> Mover para baixo</p>
+            <p><strong>← ou A:</strong> Mover para esquerda</p>
+            <p><strong>→ ou D:</strong> Mover para direita</p>
+            <p><strong>ESC:</strong> Pausar jogo / Voltar ao menu</p>
+            <button class="back-button" id="controls-back">Voltar</button>
+        </div>
+    </div>
+
+    <!-- Painel de Definições -->
+    <div class="settings-panel" id="settings-panel">
+        <div class="panel-content">
+            <h2>Definições</h2>
+            <div class="settings-option">
+                <span>Som</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="sound-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="settings-option">
+                <span>Volume</span>
+                <div class="volume-control">
+                    <input type="range" min="0" max="100" value="70" id="volume-control">
+                    <span id="volume-value">70%</span>
+                </div>
+            </div>
+            <div class="settings-option">
+                <span>Mostrar FPS</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="fps-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            <div class="settings-option">
+                <span>Qualidade Gráfica</span>
+                <select id="graphics-quality">
+                    <option value="low">Baixa</option>
+                    <option value="medium" selected>Média</option>
+                    <option value="high">Alta</option>
+                </select>
+            </div>
+            <button class="back-button" id="settings-back">Voltar</button>
+        </div>
+    </div>
+    
+    <script>
+        console.log("Página carregada, verificando se Three.js está disponível...");
+        const debugElement = document.getElementById('debug');
+        
+        // Verificar se o Three.js foi carregado
+        if (typeof THREE !== 'undefined') {
+            debugElement.textContent = "Three.js carregado: " + THREE.REVISION;
+            console.log("Three.js carregado com sucesso:", THREE.REVISION);
+        } else {
+            debugElement.textContent = "ERRO: Three.js não carregado!";
+            console.error("Three.js não foi carregado corretamente!");
+        }
+        
+        // Verificar se a fonte foi carregada
+        document.fonts.ready.then(function() {
+            if (document.fonts.check('1em Playgum')) {
+                console.log("Fonte Playgum carregada com sucesso!");
+            } else {
+                console.warn("A fonte Playgum pode não ter sido carregada corretamente");
+            }
+        });
+        
+        // Controle do menu
+        document.getElementById('play-button').addEventListener('click', () => {
+            document.getElementById('menu').style.display = 'none';
+            startGame();
+        });
+        
+        document.getElementById('controls-button').addEventListener('click', () => {
+            document.getElementById('controls-panel').style.display = 'flex';
+        });
+        
+        document.getElementById('controls-back').addEventListener('click', () => {
+            document.getElementById('controls-panel').style.display = 'none';
+        });
+        
+        document.getElementById('settings-button').addEventListener('click', () => {
+            document.getElementById('settings-panel').style.display = 'flex';
+        });
+        
+        document.getElementById('settings-back').addEventListener('click', () => {
+            document.getElementById('settings-panel').style.display = 'none';
+        });
+        
+        // Atualizar o valor do volume visualmente
+        document.getElementById('volume-control').addEventListener('input', (e) => {
+            document.getElementById('volume-value').textContent = e.target.value + '%';
+        });
+        
+        // Função para iniciar o jogo
+        function startGame() {
+            console.log("Iniciando jogo...");
+            // Mostrar os controles durante o jogo
+            document.getElementById('controls').style.display = 'block';
+            // Mostrar o título durante o jogo
+            document.getElementById('title').style.display = 'block';
+            
+            // Carregar o script do jogo
+            const script = document.createElement('script');
+            script.src = './js/game.js';
+            script.onerror = function() {
+                console.error("Erro ao carregar o script do jogo!");
+                document.getElementById('loading').textContent = "Erro ao carregar o jogo!";
+                document.getElementById('loading').style.color = "red";
+            };
+            document.body.appendChild(script);
+        }
+        
+        // Aguardar o carregamento completo antes de preparar o menu
+        window.addEventListener('load', function() {
+            console.log("Página totalmente carregada, menu pronto...");
+            document.getElementById('loading').style.display = 'none';
+            
+            // Ocultar controles e título enquanto estiver no menu
+            document.getElementById('controls').style.display = 'none';
+            document.getElementById('title').style.display = 'none';
+            
+            // Adicionar função para pausar o jogo com ESC
+            document.addEventListener('keydown', function(event) {
+                if (event.key === 'Escape') {
+                    // Se estivermos no jogo e não em um menu
+                    if (document.getElementById('menu').style.display === 'none' &&
+                        document.getElementById('controls-panel').style.display === 'none' &&
+                        document.getElementById('settings-panel').style.display === 'none') {
+                        
+                        document.getElementById('menu').style.display = 'flex';
+                        // Ocultar controles e título quando voltar ao menu
+                        document.getElementById('controls').style.display = 'none';
+                        document.getElementById('title').style.display = 'none';
+                        // Aqui você poderia adicionar código para pausar a lógica do jogo
+                        console.log("Jogo pausado");
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

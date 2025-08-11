@@ -1,0 +1,9 @@
+Melhorar Modelos dos Carros
+Garantir que a velocidade dos carros é igual no nivel
+Fazer niveis 
+Aumentar spwan de obstaculos e velocidade com o nivel
+obstaculos agua (crocodilos e troncos)
+Menu
+Placar de Pontuaçao
+Animaçao morte
+Ver sombra do sapo
